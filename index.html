@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gold Live Rates · Madhu Sudhan</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #0b0e14;
+    color: #e6e9ef;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .app { max-width: 1200px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #f5c542, #d4a017);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: #8b95a5;
+    font-size: 0.9rem;
+    margin-top: 6px;
+  }
+  .meta {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: #6b7585;
+  }
+  .meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #22c55e;
+    display: inline-block;
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #141a24;
+    border: 1px solid #1f2937;
+    border-radius: 16px;
+    padding: 20px;
+    transition: transform .2s, border-color .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: #d4a017;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f5c542, #d4a017, #f5c542);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .card:hover::before { opacity: 1; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .flag { font-size: 1.6rem; line-height: 1; }
+  .country-name {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .currency-code {
+    font-size: 0.75rem;
+    color: #8b95a5;
+    margin-left: auto;
+    background: #1f2937;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .price-main {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #f5c542;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .price-main small {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: #8b95a5;
+  }
+  .price-sub {
+    font-size: 0.8rem;
+    color: #6b7585;
+    margin-top: 6px;
+  }
+
+  .karat-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .karat {
+    background: #1a2230;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    color: #a0aab8;
+    flex: 1;
+    min-width: 60px;
+    text-align: center;
+  }
+  .karat b {
+    display: block;
+    color: #e6e9ef;
+    font-size: 0.85rem;
+    margin-top: 2px;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #1f2937;
+    font-size: 0.75rem;
+    color: #6b7585;
+    line-height: 1.8;
+  }
+  .footer strong { color: #d4a017; }
+
+  .error-box {
+    background: #2a1414;
+    border: 1px solid #5c1f1f;
+    color: #f87171;
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+  }
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #8b95a5;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #1f2937;
+    border-top-color: #d4a017;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🥇 Gold Live Rates Worldwide</h1>
+    <p>Per gram · 24K / 22K / 21K / 18K · Converted from international spot</p>
+    <div class="meta">
+      <span><span class="dot"></span> Live</span>
+      <span id="lastUpdate">Updating...</span>
+      <span>Developed by Madhu Sudhan</span>
+    </div>
+  </header>
+
+  <div id="errorBox" class="error-box" style="display:none;"></div>
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <div>Fetching live gold &amp; forex rates...</div>
+  </div>
+  <div id="grid" class="grid"></div>
+
+  <div class="footer">
+    <strong>Data sources:</strong> gold-api.com (XAU/USD spot) · open.er-api.com (FX rates)<br>
+    Prices are international spot converted to local currency per gram. <strong>Retail jewellery shop prices may differ</strong> due to making charges, taxes &amp; dealer premiums.<br>
+    Auto-refresh every 60 seconds · © Madhu Sudhan
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---------- 国家/地区配置 ----------
+  const COUNTRIES = [
+    { name: 'India',          flag: '🇮🇳', currency: 'INR' },
+    { name: 'Saudi Arabia',   flag: '🇸🇦', currency: 'SAR' },
+    { name: 'UAE (Dubai)',    flag: '🇦🇪', currency: 'AED' },
+    { name: 'Europe (EUR)',   flag: '🇪🇺', currency: 'EUR' },
+    { name: 'United Kingdom', flag: '🇬🇧', currency: 'GBP' },
+    { name: 'USA',            flag: '🇺🇸', currency: 'USD' },
+    { name: 'Singapore',      flag: '🇸🇬', currency: 'SGD' },
+    { name: 'Malaysia',       flag: '🇲🇾', currency: 'MYR' },
+    { name: 'China',          flag: '🇨🇳', currency: 'CNY' },
+    { name: 'Japan',          flag: '🇯🇵', currency: 'JPY' },
+    { name: 'South Korea',    flag: '🇰🇷', currency: 'KRW' },
+    { name: 'Australia',      flag: '🇦🇺', currency: 'AUD' },
+    { name: 'Qatar',          flag: '🇶🇦', currency: 'QAR' },
+    { name: 'Kuwait',         flag: '🇰🇼', currency: 'KWD' },
+    { name: 'Turkey',         flag: '🇹🇷', currency: 'TRY' },
+    { name: 'Thailand',       flag: '🇹🇭', currency: 'THB' },
+    { name: 'Pakistan',       flag: '🇵🇰', currency: 'PKR' },
+    { name: 'Bangladesh',     flag: '🇧🇩', currency: 'BDT' },
+    { name: 'Nepal',          flag: '🇳🇵', currency: 'NPR' },
+    { name: 'Sri Lanka',      flag: '🇱🇰', currency: 'LKR' }
+  ];
+
+  const OZ_TO_GRAM = 31.1034768;
+  const KARATS = [
+    { label: '24K', purity: 24/24 },
+    { label: '22K', purity: 22/24 },
+    { label: '21K', purity: 21/24 },
+    { label: '18K', purity: 18/24 }
+  ];
+
+  let refreshTimer = null;
+
+  // ---------- 工具函数 ----------
+  function formatNumber(num, currency) {
+    if (num == null || isNaN(num)) return '—';
+    const decimals = (currency === 'JPY' || currency === 'KRW') ? 0 : 2;
+    return Number(num).toLocaleString(undefined, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.style.display = 'block';
+    box.textContent = msg;
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  // ---------- 获取 XAU/USD 现货 ----------
+  async function fetchGoldSpot() {
+    const res = await fetch('https://api.gold-api.com/price/XAU');
+    if (!res.ok) throw new Error('Gold API HTTP ' + res.status);
+    const data = await res.json();
+    if (!data.price) throw new Error('Gold API returned no price');
+    return {
+      usdPerOz: data.price,
+      updatedAt: data.updatedAt || new Date().toISOString()
+    };
+  }
+
+  // ---------- 获取汇率 ----------
+  async function fetchFxRates() {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    if (!res.ok) throw new Error('FX API HTTP ' + res.status);
+    const data = await res.json();
+    if (data.result !== 'success' || !data.rates) {
+      throw new Error('FX API returned invalid data');
+    }
+    return data.rates;
+  }
+
+  // ---------- 渲染卡片 ----------
+  function renderCards(gold, rates) {
+    const grid = document.getElementById('grid');
+    const usdPerGram24 = gold.usdPerOz / OZ_TO_GRAM;
+
+    // 更新最后刷新时间
+    const d = new Date(gold.updatedAt);
+    document.getElementById('lastUpdate').textContent =
+      'Last update: ' + d.toLocaleString();
+
+    let html = '';
+    for (const c of COUNTRIES) {
+      const fx = rates[c.currency];
+      if (!fx) continue; // 跳过没有汇率的货币
+
+      const localPerGram24 = usdPerGram24 * fx;
+
+      // 各纯度价格
+      let karatHtml = '';
+      for (const k of KARATS) {
+        const price = localPerGram24 * k.purity;
+        karatHtml += `
+          <div class="karat">
+            ${k.label}
+            <b>${formatNumber(price, c.currency)}</b>
+          </div>`;
+      }
+
+      html += `
+        <div class="card">
+          <div class="card-head">
+            <span class="flag">${c.flag}</span>
+            <span class="country-name">${c.name}</span>
+            <span class="currency-code">${c.currency}</span>
+          </div>
+          <div class="price-main">
+            ${formatNumber(localPerGram24, c.currency)}
+            <small>${c.currency} / gram (24K)</small>
+          </div>
+          <div class="price-sub">
+            ≈ ${formatNumber(gold.usdPerOz, 'USD')} USD / oz spot
+          </div>
+          <div class="karat-row">
+            ${karatHtml}
+          </div>
+        </div>`;
+    }
+
+    grid.innerHTML = html;
+  }
+
+  // ---------- 主流程 ----------
+  async function loadAll() {
+    const loadingEl = document.getElementById('loading');
+    const gridEl = document.getElementById('grid');
+
+    try {
+      hideError();
+      // 并行请求
+      const [gold, rates] = await Promise.all([
+        fetchGoldSpot(),
+        fetchFxRates()
+      ]);
+
+      loadingEl.style.display = 'none';
+      renderCards(gold, rates);
+
+    } catch (err) {
+      console.error('Load failed:', err);
+      loadingEl.style.display = 'none';
+      showError('⚠️ Failed to fetch live data: ' + err.message +
+        ' — Please check your network or try again later.');
+      // 如果之前有内容，保留旧内容不清空
+      if (!gridEl.innerHTML) {
+        gridEl.innerHTML = '';
+      }
+    }
+  }
+
+  // ---------- 启动 & 自动刷新 ----------
+  loadAll();
+  refreshTimer = setInterval(loadAll, 60000); // 每 60 秒刷新
+
+  // 页面隐藏时暂停刷新，可见时恢复
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    } else if (!refreshTimer) {
+      loadAll();
+      refreshTimer = setInterval(loadAll, 60000);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

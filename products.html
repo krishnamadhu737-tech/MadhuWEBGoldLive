@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gold · Live Rates & Jewellery</title>
+<style>
+/* ============ RESET & BASE ============ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#f5c542; --gold-deep:#d4a017; --gold-light:#ffe89a;
+  --bg:#000; --bg-soft:#0a0a0c; --card:#111114;
+  --text:#f5f5f7; --text-dim:#86868b;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;
+  overflow-x:hidden; line-height:1.5;
+}
+::selection{background:var(--gold);color:#000}
+
+/* ============ SCROLL PROGRESS ============ */
+#progress{
+  position:fixed;top:0;left:0;height:2px;width:0%;
+  background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  z-index:9999;transition:width .1s linear;
+}
+
+/* ============ NAV ============ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:14px 32px;display:flex;align-items:center;justify-content:space-between;
+  transition:background .4s var(--ease),backdrop-filter .4s;
+}
+nav.scrolled{
+  background:rgba(0,0,0,.72);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.nav-logo{
+  font-weight:700;font-size:1.05rem;letter-spacing:-.02em;
+  background:linear-gradient(90deg,var(--gold),var(--gold-light),var(--gold));
+  background-size:200% auto;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 3s linear infinite;
+}
+@keyframes shimmer{to{background-position:200% center}}
+.nav-links{display:flex;gap:28px;font-size:.82rem;color:var(--text-dim)}
+.nav-links a{color:inherit;text-decoration:none;transition:color .3s}
+.nav-links a:hover{color:var(--gold)}
+@media(max-width:640px){.nav-links{display:none}}
+
+/* ============ HERO ============ */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:120px 20px 60px;position:relative;overflow:hidden;
+}
+.hero-glow{
+  position:absolute;width:900px;height:900px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,197,66,.16) 0%,transparent 65%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;animation:breathe 6s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}}
+
+.hero-eyebrow{
+  font-size:.8rem;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:22px;font-weight:500;
+  opacity:0;animation:fadeUp .9s var(--ease) .2s forwards;
+}
+.hero h1{
+  font-size:clamp(2.8rem,9vw,7rem);font-weight:800;letter-spacing:-.045em;
+  line-height:1.02;margin-bottom:24px;
+  background:linear-gradient(180deg,#fff 0%,var(--gold) 55%,var(--gold-deep) 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  opacity:0;animation:fadeUp 1s var(--ease) .35s forwards;
+}
+.hero-sub{
+  font-size:clamp(1rem,2.2vw,1.35rem);color:var(--text-dim);
+  max-width:600px;font-weight:400;
+  opacity:0;animation:fadeUp 1s var(--ease) .55s forwards;
+}
+.hero-rate{
+  margin-top:44px;padding:18px 36px;border-radius:100px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(245,197,66,.25);
+  backdrop-filter:blur(20px);
+  display:flex;align-items:center;gap:14px;
+  opacity:0;animation:fadeUp 1s var(--ease) .75s forwards;
+  transition:transform .5s var(--ease),border-color .5s;
+}
+.hero-rate:hover{transform:scale(1.04);border-color:var(--gold)}
+.hero-rate .val{
+  font-size:1.5rem;font-weight:700;color:var(--gold);
+  font-variant-numeric:tabular-nums;
+}
+.hero-rate .lbl{font-size:.75rem;color:var(--text-dim);letter-spacing:.06em}
+.pulse-dot{
+  width:9px;height:9px;border-radius:50%;background:#30d158;
+  box-shadow:0 0 0 0 rgba(48,209,88,.7);animation:pulseDot 2s infinite;
+}
+@keyframes pulseDot{
+  0%{box-shadow:0 0 0 0 rgba(48,209,88,.7)}
+  70%{box-shadow:0 0 0 10px rgba(48,209,88,0)}
+  100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+
+.scroll-hint{
+  position:absolute;bottom:34px;left:50%;transform:translateX(-50%);
+  color:var(--text-dim);font-size:.72rem;letter-spacing:.15em;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeUp 1s var(--ease) 1.1s forwards;
+}
+.scroll-hint .line{
+  width:1px;height:34px;
+  background:linear-gradient(180deg,var(--gold),transparent);
+  animation:scrollLine 2s ease-in-out infinite;
+}
+@keyframes scrollLine{0%,100%{transform:scaleY(.4);opacity:.4}50%{transform:scaleY(1);opacity:1}}
+
+/* ============ REVEAL ============ */
+.reveal{opacity:0;transform:translateY(60px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.reveal.in{opacity:1;transform:translateY(0)}
+
+/* ============ SECTION ============ */
+section{padding:110px 24px;max-width:1280px;margin:0 auto}
+.sec-head{text-align:center;margin-bottom:64px}
+.sec-eyebrow{
+  font-size:.75rem;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:14px;font-weight:500;
+}
+.sec-head h2{
+  font-size:clamp(2rem,5.5vw,4rem);font-weight:800;letter-spacing:-.035em;
+  line-height:1.08;margin-bottom:16px;
+}
+.sec-head p{color:var(--text-dim);font-size:1.05rem;max-width:560px;margin:0 auto}
+
+/* ============ RATE CARDS ============ */
+.rates-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;
+}
+.rate-card{
+  background:linear-gradient(160deg,#15151a 0%,#0d0d10 100%);
+  border:1px solid rgba(255,255,255,.07);border-radius:24px;
+  padding:28px 24px;position:relative;overflow:hidden;
+  transition:transform .6s var(--ease),border-color .4s,box-shadow .4s;
+  will-change:transform;
+}
+.rate-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(400px circle at var(--mx,50%) var(--my,50%),rgba(245,197,66,.14),transparent 60%);
+  opacity:0;transition:opacity .4s;pointer-events:none;
+}
+.rate-card:hover::before{opacity:1}
+.rate-card:hover{
+  transform:translateY(-8px) scale(1.02);
+  border-color:rgba(245,197,66,.45);
+  box-shadow:0 24px 60px -20px rgba(245,197,66,.25);
+}
+.rate-flag{font-size:2rem;margin-bottom:14px;display:block}
+.rate-country{font-weight:600;font-size:1rem;margin-bottom:2px}
+.rate-cur{font-size:.72rem;color:var(--text-dim);letter-spacing:.08em;margin-bottom:16px}
+.rate-price{
+  font-size:1.7rem;font-weight:700;color:var(--gold);letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;line-height:1.1;
+}
+.rate-price small{font-size:.72rem;color:var(--text-dim);font-weight:400;display:block;margin-top:4px}
+.rate-karats{
+  display:flex;gap:6px;margin-top:18px;
+}
+.rate-karats span{
+  flex:1;background:rgba(255,255,255,.04);border-radius:10px;
+  padding:8px 4px;text-align:center;font-size:.62rem;color:var(--text-dim);
+  transition:background .3s;
+}
+.rate-karats span:hover{background:rgba(245,197,66,.12)}
+.rate-karats b{display:block;color:var(--text);font-size:.75rem;margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* ============ FILTERS ============ */
+.filters{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:48px;
+}
+.filter-btn{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  color:var(--text-dim);padding:10px 22px;border-radius:100px;
+  font-size:.82rem;cursor:pointer;transition:all .4s var(--ease);
+  font-family:inherit;
+}
+.filter-btn:hover{border-color:rgba(245,197,66,.5);color:var(--text)}
+.filter-btn.active{
+  background:var(--gold);color:#000;border-color:var(--gold);font-weight:600;
+  box-shadow:0 8px 30px -8px rgba(245,197,66,.6);
+}
+
+/* ============ PRODUCT GRID ============ */
+.prod-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px;
+}
+.prod-card{
+  background:linear-gradient(160deg,#141418 0%,#0b0b0e 100%);
+  border:1px solid rgba(255,255,255,.07);border-radius:26px;
+  overflow:hidden;display:flex;flex-direction:column;
+  transition:transform .6s var(--ease),border-color .4s,box-shadow .5s;
+  will-change:transform;
+}
+.prod-card:hover{
+  transform:translateY(-10px);
+  border-color:rgba(245,197,66,.4);
+  box-shadow:0 30px 70px -24px rgba(245,197,66,.3);
+}
+.prod-img-wrap{
+  position:relative;height:220px;overflow:hidden;background:#0d0d10;
+}
+.prod-img-wrap img{
+  width:100%;height:100%;object-fit:cover;
+  transition:transform 1.2s var(--ease);
+}
+.prod-card:hover .prod-img-wrap img{transform:scale(1.12)}
+.prod-img-wrap::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.65) 100%);
+  pointer-events:none;
+}
+.prod-badge{
+  position:absolute;top:14px;left:14px;z-index:2;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(12px);
+  border:1px solid rgba(245,197,66,.35);
+  color:var(--gold);font-size:.68rem;font-weight:600;
+  padding:5px 12px;border-radius:100px;letter-spacing:.04em;
+}
+.prod-body{padding:20px;display:flex;flex-direction:column;flex:1}
+.prod-brand{
+  font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:6px;
+}
+.prod-name{
+  font-weight:600;font-size:.95rem;line-height:1.35;margin-bottom:12px;
+}
+.prod-tags{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.prod-tags span{
+  background:rgba(255,255,255,.05);border-radius:8px;
+  padding:3px 9px;font-size:.66rem;color:var(--text-dim);
+}
+.prod-price-row{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.prod-price{font-size:1.35rem;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.prod-mrp{font-size:.8rem;color:var(--text-dim);text-decoration:line-through}
+.prod-off{font-size:.72rem;color:#30d158;font-weight:600}
+
+.calc-box{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+  border-radius:14px;padding:10px 12px;margin-bottom:14px;
+  font-size:.72rem;
+}
+.calc-line{display:flex;justify-content:space-between;color:var(--text-dim);padding:3px 0}
+.calc-line b{color:var(--text);font-variant-numeric:tabular-nums}
+.calc-line.total{
+  border-top:1px solid rgba(255,255,255,.08);margin-top:5px;padding-top:7px;
+  color:var(--gold);font-weight:600;
+}
+.calc-line.total b{color:var(--gold)}
+
+.prod-btn{
+  margin-top:auto;display:block;text-align:center;
+  padding:12px 16px;border-radius:100px;font-size:.82rem;font-weight:600;
+  text-decoration:none;transition:all .4s var(--ease);
+  background:var(--gold);color:#000;
+}
+.prod-btn:hover{transform:scale(1.03);box-shadow:0 10px 30px -8px rgba(245,197,66,.6)}
+.prod-btn.out{background:rgba(255,255,255,.07);color:var(--text-dim);pointer-events:none}
+
+/* ============ FOOTER ============ */
+footer{
+  text-align:center;padding:80px 24px 50px;
+  border-top:1px solid rgba(255,255,255,.06);margin-top:40px;
+}
+footer .f-logo{
+  font-size:1.3rem;font-weight:800;margin-bottom:12px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+footer p{font-size:.78rem;color:var(--text-dim);line-height:1.9;max-width:640px;margin:0 auto}
+footer strong{color:var(--gold)}
+
+/* ============ LOADING ============ */
+#loader{
+  position:fixed;inset:0;background:#000;z-index:10000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;transition:opacity .8s var(--ease),visibility .8s;
+}
+#loader.hide{opacity:0;visibility:hidden}
+.loader-ring{
+  width:44px;height:44px;border-radius:50%;
+  border:2px solid rgba(245,197,66,.15);border-top-color:var(--gold);
+  animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader span{font-size:.75rem;letter-spacing:.2em;color:var(--text-dim);text-transform:uppercase}
+
+/* ============ ERROR ============ */
+#errorBox{
+  display:none;max-width:600px;margin:0 auto 30px;
+  background:rgba(255,69,58,.08);border:1px solid rgba(255,69,58,.3);
+  color:#ff6961;padding:16px 20px;border-radius:16px;font-size:.85rem;
+  text-align:center;
+}
+
+/* ============ MOBILE ============ */
+@media(max-width:600px){
+  section{padding:80px 16px}
+  .prod-grid{grid-template-columns:1fr 1fr;gap:12px}
+  .prod-img-wrap{height:150px}
+  .prod-body{padding:14px}
+  .prod-name{font-size:.82rem}
+  .prod-price{font-size:1.05rem}
+  .calc-box{font-size:.64rem;padding:8px}
+  .rate-card{padding:20px 16px}
+  .rate-price{font-size:1.35rem}
+}
+@media(max-width:400px){
+  .prod-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-ring"></div>
+  <span>Loading Gold Rates</span>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">✦ AURUM</div>
+  <div class="nav-links">
+    <a href="#rates">Live Rates</a>
+    <a href="#collection">Collection</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow">Live · Worldwide · Per Gram</div>
+  <h1>Gold,<br>reimagined.</h1>
+  <p class="hero-sub">Real-time gold rates across 20 countries and a curated jewellery collection — calculated live, beautifully.</p>
+  <div class="hero-rate">
+    <span class="pulse-dot"></span>
+    <div>
+      <div class="val" id="heroRate">—</div>
+      <div class="lbl">22K · India · per gram</div>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="line"></div>
+  </div>
+</header>
+
+<!-- RATES SECTION -->
+<section id="rates">
+  <div class="sec-head reveal">
+    <div class="sec-eyebrow">Global Spot</div>
+    <h2>Live gold rates<br>around the world.</h2>
+    <p>Converted from international XAU/USD spot in real time.</p>
+  </div>
+  <div id="errorBox"></div>
+  <div class="rates-grid" id="ratesGrid"></div>
+</section>
+
+<!-- COLLECTION SECTION -->
+<section id="collection">
+  <div class="sec-head reveal">
+    <div class="sec-eyebrow">Curated</div>
+    <h2>The collection.</h2>
+    <p>Chains, rings, bracelets and earrings from Joyalukkas, Kalyan Jewellers, PC Jeweller and more.</p>
+  </div>
+  <div class="filters reveal" id="filters">
+    <button class="filter-btn active" data-cat="all">All</button>
+    <button class="filter-btn" data-cat="chain">Chains</button>
+    <button class="filter-btn" data-cat="ring">Rings</button>
+    <button class="filter-btn" data-cat="bracelet">Bracelets</button>
+    <button class="filter-btn" data-cat="earring">Earrings</button>
+  </div>
+  <div class="prod-grid" id="prodGrid"></div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">✦ AURUM</div>
+  <p>
+    Developed by <strong>Madhu Sudhan</strong><br>
+    Gold spot: gold-api.com · FX: open.er-api.com · Products: Flipkart / Amazon<br>
+    Prices are international spot converted to local currency per gram. <strong>Retail jewellery prices may differ</strong> due to making charges, taxes &amp; dealer premiums.
+  </p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= DATA ================= */
+const COUNTRIES=[
+  {n:'India',f:'🇮🇳',c:'INR'},{n:'Saudi Arabia',f:'🇸🇦',c:'SAR'},
+  {n:'UAE (Dubai)',f:'🇦🇪',c:'AED'},{n:'Europe',f:'🇪🇺',c:'EUR'},
+  {n:'United Kingdom',f:'🇬🇧',c:'GBP'},{n:'USA',f:'🇺🇸',c:'USD'},
+  {n:'Singapore',f:'🇸🇬',c:'SGD'},{n:'Malaysia',f:'🇲🇾',c:'MYR'},
+  {n:'China',f:'🇨🇳',c:'CNY'},{n:'Japan',f:'🇯🇵',c:'JPY'},
+  {n:'South Korea',f:'🇰🇷',c:'KRW'},{n:'Australia',f:'🇦🇺',c:'AUD'},
+  {n:'Qatar',f:'🇶🇦',c:'QAR'},{n:'Kuwait',f:'🇰🇼',c:'KWD'},
+  {n:'Turkey',f:'🇹🇷',c:'TRY'},{n:'Thailand',f:'🇹🇭',c:'THB'},
+  {n:'Pakistan',f:'🇵🇰',c:'PKR'},{n:'Bangladesh',f:'🇧🇩',c:'BDT'},
+  {n:'Nepal',f:'🇳🇵',c:'NPR'},{n:'Sri Lanka',f:'🇱🇰',c:'LKR'}
+];
+
+const PRODUCTS=[
+  {cat:'chain',name:'Designer Gold Curb Chain 22kt',brand:'Joyalukkas',w:10.137,p:68364,mrp:70603,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Joyalukkas+Curb+Chain'},
+  {cat:'chain',name:'Purity Gleamed Chain for Women',brand:'Joyalukkas',w:8.05,p:124819,mrp:152218,plat:'amz',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Joyalukkas+Chain'},
+  {cat:'chain',name:'Lightweight Curb Chain 22kt',brand:'Candere · Kalyan',w:5.99,p:null,mrp:null,plat:'fk',out:true,
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Candere+Chain'},
+  {cat:'ring',name:'The Avelina 22kt Gold Ring',brand:'PC Jeweller',w:2.315,p:20238,mrp:21170,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=PCJ+Ring'},
+  {cat:'ring',name:'Mirage Band Ring for Women',brand:'P.N.Gadgil',w:4.82,p:79522,mrp:87475,plat:'amz',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=PNG+Ring'},
+  {cat:'ring',name:'Filigree Floral Band Ring 22K',brand:'Candere · Kalyan',w:3.79,p:32926,mrp:38490,plat:'amz',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Candere+Ring'},
+  {cat:'bracelet',name:'Gold Chain Bracelet 22kt',brand:'Joyalukkas',w:6.552,p:55513,mrp:62300,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Joyalukkas+Bracelet'},
+  {cat:'bracelet',name:'Luminous Beaded Bracelet',brand:'Joyalukkas',w:1.16,p:22441,mrp:24934,plat:'amz',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Joyalukkas+Beaded'},
+  {cat:'bracelet',name:'Captivation Men Bracelet 22kt',brand:'Joyalukkas',w:8.085,p:58877,mrp:73596,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Joyalukkas+Men'},
+  {cat:'bracelet',name:'22K Gold Bangle for Women',brand:'Candere · Kalyan',w:10.96,p:null,mrp:null,plat:'fk',out:true,
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Candere+Bangle'},
+  {cat:'earring',name:'Purity of Love Hoop Earring',brand:'LORDS JEWELS',w:0.68,p:6499,mrp:9499,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=LORDS+Hoop'},
+  {cat:'earring',name:'Implanting Gold Stud Earring',brand:'LORDS JEWELS',w:2.25,p:24306,mrp:32049,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=LORDS+Stud'},
+  {cat:'earring',name:'22kt Dangle Earring',brand:'Candere · Kalyan',w:2.27,p:20423,mrp:24114,plat:'fk',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Candere+Dangle'},
+  {cat:'earring',name:'22K Gold Stud Earrings',brand:'Candere · Kalyan',w:2.66,p:23048,mrp:26943,plat:'amz',
+   img:'https://placehold.co/600x400/1a1a20/f5c542?text=Candere+Stud'}
+];
+
+/* ================= STATE ================= */
+let rateINR22=null, activeFilter='all', rates=null, goldUsd=null;
+const OZ=31.1034768;
+const $=s=>document.querySelector(s);
+
+/* ================= HELPERS ================= */
+const fmt=(n,cur)=>{
+  if(n==null||isNaN(n))return '—';
+  const dec=(cur==='JPY'||cur==='KRW')?0:2;
+  return Number(n).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec});
+};
+const inr=n=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+
+/* ================= FETCH ================= */
+async function fetchAll(){
+  const [g,f]=await Promise.all([
+    fetch('https://api.gold-api.com/price/XAU'),
+    fetch('https://open.er-api.com/v6/latest/USD')
+  ]);
+  if(!g.ok||!f.ok)throw new Error('API error');
+  const gd=await g.json(), fd=await f.json();
+  if(!gd.price||!fd.rates)throw new Error('Bad data');
+  goldUsd=gd.price; rates=fd.rates;
+  rateINR22=(goldUsd/OZ)*rates.INR*(22/24);
+  $('#heroRate').textContent=inr(Math.round(rateINR22));
+}
+
+/* ================= RENDER RATES ================= */
+function renderRates(){
+  if(!goldUsd||!rates)return;
+  const usdG=goldUsd/OZ;
+  let h='';
+  COUNTRIES.forEach((c,i)=>{
+    const fx=rates[c.c]; if(!fx)return;
+    const p24=usdG*fx;
+    h+=`<div class="rate-card reveal" style="transition-delay:${i*40}ms">
+      <span class="rate-flag">${c.f}</span>
+      <div class="rate-country">${c.n}</div>
+      <div class="rate-cur">${c.c} · PER GRAM</div>
+      <div class="rate-price">${fmt(p24,c.c)}<small>24K · ${c.c}</small></div>
+      <div class="rate-karats">
+        <span>22K<b>${fmt(p24*22/24,c.c)}</b></span>
+        <span>21K<b>${fmt(p24*21/24,c.c)}</b></span>
+        <span>18K<b>${fmt(p24*18/24,c.c)}</b></span>
+      </div>
+    </div>`;
+  });
+  $('#ratesGrid').innerHTML=h;
+  observeReveals();
+}
+
+/* ================= RENDER PRODUCTS ================= */
+function renderProducts(){
+  const list=activeFilter==='all'?PRODUCTS:PRODUCTS.filter(p=>p.cat===activeFilter);
+  let h='';
+  list.forEach((p,i)=>{
+    const est=p.w&&rateINR22?Math.round(rateINR22*p.w):null;
+    const diff=p.p&&est?Math.round(p.p-est):null;
+    const off=p.mrp&&p.p?Math.round((1-p.p/p.mrp)*100):0;
+    const btn=p.out
+      ?'<span class="prod-btn out">Out of Stock</span>'
+      :`<a class="prod-btn" href="${p.plat==='fk'?'https://www.flipkart.com/':'https://www.amazon.in/'}" target="_blank" rel="noopener">View on ${p.plat==='fk'?'Flipkart':'Amazon'}</a>`;
+    h+=`<div class="prod-card reveal" style="transition-delay:${i*50}ms">
+      <div class="prod-img-wrap">
+        <span class="prod-badge">${p.brand}</span>
+        <img src="${p.img}" alt="${p.name}" loading="lazy"
+             onerror="this.src='https://placehold.co/600x400/1a1a20/f5c542?text=Gold'">
+      </div>
+      <div class="prod-body">
+        <div class="prod-brand">${p.brand}</div>
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-tags">
+          <span>22K</span><span>${p.w}g</span>
+        </div>
+        ${p.p?`<div class="prod-price-row">
+          <span class="prod-price">${inr(p.p)}</span>
+          ${p.mrp?`<span class="prod-mrp">${inr(p.mrp)}</span>`:''}
+          ${off?`<span class="prod-off">${off}% off</span>`:''}
+        </div>`:'<div class="prod-price-row" style="color:#86868b;font-size:.85rem">Price unavailable</div>'}
+        ${est?`<div class="calc-box">
+          <div class="calc-line"><span>Gold weight</span><b>${p.w} g</b></div>
+          <div class="calc-line"><span>Live gold value</span><b>${inr(est)}</b></div>
+          ${diff!=null?`<div class="calc-line"><span>Making + Tax</span><b>${inr(diff)}</b></div>`:''}
+          ${p.p?`<div class="calc-line total"><span>Listing price</span><b>${inr(p.p)}</b></div>`:''}
+        </div>`:''}
+        ${btn}
+      </div>
+    </div>`;
+  });
+  $('#prodGrid').innerHTML=h;
+  observeReveals();
+}
+
+/* ================= FILTER ================= */
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('.filter-btn'); if(!b)return;
+  document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); activeFilter=b.dataset.cat; renderProducts();
+});
+
+/* ================= REVEAL OBSERVER ================= */
+let io;
+function observeReveals(){
+  if(!io){
+    io=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+      });
+    },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  }
+  document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));
+}
+
+/* ================= NAV + PROGRESS ================= */
+const nav=$('#nav'), prog=$('#progress');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>40);
+  const h=document.documentElement.scrollHeight-window.innerHeight;
+  prog.style.width=(window.scrollY/h*100)+'%';
+},{passive:true});
+
+/* ================= MAGNETIC CARDS ================= */
+document.addEventListener('mousemove',e=>{
+  const card=e.target.closest('.rate-card');
+  if(!card)return;
+  const r=card.getBoundingClientRect();
+  card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
+  card.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
+});
+
+/* ================= PARALLAX HERO ================= */
+const heroGlow=document.querySelector('.hero-glow');
+window.addEventListener('scroll',()=>{
+  if(window.scrollY<window.innerHeight){
+    heroGlow.style.transform=`translate(-50%,-50%) translateY(${window.scrollY*.25}px)`;
+  }
+},{passive:true});
+
+/* ================= INIT ================= */
+async function init(){
+  try{
+    await fetchAll();
+    renderRates();
+    renderProducts();
+  }catch(err){
+    $('#errorBox').style.display='block';
+    $('#errorBox').textContent='⚠️ Failed to load live data: '+err.message;
+    renderProducts(); // 仍然渲染静态产品
+  }finally{
+    setTimeout(()=>$('#loader').classList.add('hide'),400);
+    observeReveals();
+  }
+}
+init();
+
+/* 每 60 秒刷新 */
+setInterval(async()=>{
+  try{await fetchAll();renderRates();renderProducts();}catch(e){}
+},60000);
+})();
+</script>
+</body>
+</html>
